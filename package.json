@@ -1,0 +1,20 @@
+{
+  "name": "editorial-quiz-platform",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "pnpm --parallel --stream -r dev",
+    "dev:web": "pnpm --filter @quiz/web dev",
+    "dev:realtime": "pnpm --filter @quiz/realtime dev",
+    "build": "pnpm --filter @quiz/shared build && pnpm --filter @quiz/db build && pnpm --filter @quiz/realtime build && pnpm --filter @quiz/web build",
+    "typecheck": "pnpm --filter @quiz/shared typecheck && pnpm --filter @quiz/db typecheck && pnpm --filter @quiz/realtime typecheck && pnpm --filter @quiz/web typecheck",
+    "test": "pnpm --filter @quiz/shared test && pnpm --filter @quiz/db test && pnpm --filter @quiz/realtime test",
+    "db:generate": "pnpm --filter @quiz/db generate",
+    "db:migrate": "pnpm --filter @quiz/db migrate",
+    "db:push": "pnpm --filter @quiz/db push"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

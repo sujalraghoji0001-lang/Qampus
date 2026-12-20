@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+out
+.env
+.env.local
+.env.*.local
+storage/uploads
+apps/web/data/
+*.tsbuildinfo
+playwright-report
+test-results

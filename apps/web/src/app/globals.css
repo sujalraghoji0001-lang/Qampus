@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+:root {
+  /* Classic Editorial Salon / Heritage Academic Ledger Tokens */
+  --bg-canvas: #FAF8F4;
+  --bg-linen: #FFFFFF;
+  --border-stone: #D8D1C5;
+  --rule-hairline: #E2DDD3;
+  --ink-primary: #141C2B;
+  --ink-secondary: #4A5568;
+  --accent-forest: #1B4332;
+  --accent-forest-hover: #143326;
+  --accent-brass: #B4831D;
+  --accent-brass-soft: #E9D8A6;
+  --accent-crimson: #9B2226;
+  --host-dark-bg: #111622;
+  --host-dark-surface: #1A2233;
+  --host-dark-ink: #F4F1EA;
+  --host-dark-border: #2C374E;
+
+  --shadow-editorial: 0 2px 4px rgba(20, 28, 43, 0.04), 0 10px 26px rgba(20, 28, 43, 0.06);
+  --shadow-button: 0 2px 0 #0F291E, 0 6px 14px rgba(27, 67, 50, 0.18);
+  --shadow-button-active: 0 1px 0 #0F291E, 0 2px 6px rgba(27, 67, 50, 0.12);
+}
+
+.dark-host {
+  --bg-canvas: #111622;
+  --bg-linen: #182032;
+  --border-stone: #2D384F;
+  --rule-hairline: #242E42;
+  --ink-primary: #F4F1EA;
+  --ink-secondary: #B8C0CC;
+  --accent-forest: #2D6A4F;
+  --accent-forest-hover: #3B8261;
+  --shadow-editorial: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle warm paper-grain texture via layered radial gradients */
+  body {
+    background-image:
+      radial-gradient(rgba(20, 28, 43, 0.025) 0.5px, transparent 0.5px),
+      linear-gradient(180deg, rgba(180, 131, 29, 0.03) 0%, transparent 180px);
+    background-size: 14px 14px, 100% 100%;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), "Fraunces", Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.editorial-card {
+  background: var(--bg-linen);
+  border: 1px solid var(--border-stone);
+  box-shadow: var(--shadow-editorial);
+}
+
+.editorial-rule {
+  border-color: var(--rule-hairline);
+}
+
+/* Tactile brass sheen sweep for ClassicButton hover */
+.classic-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.classic-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(233, 216, 166, 0.28) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.classic-btn-sheen:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+/* Bespoke Loader SVG Animations (0 KB JS runtime overhead) */
+@keyframes drawStroke {
+  0% { stroke-dashoffset: 260; }
+  65% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes sweepNeedle {
+  0% { transform: rotate(-45deg); }
+  50% { transform: rotate(215deg); }
+  100% { transform: rotate(315deg); }
+}
+@keyframes sandFall {
+  0% { opacity: 0.2; transform: translateY(-2px); }
+  50% { opacity: 1; transform: translateY(10px); }
+  100% { opacity: 0.2; transform: translateY(22px); }
+}
+@keyframes envelopeSeal {
+  0% { transform: scale(1.6); opacity: 0; }
+  45% { transform: scale(0.95); opacity: 1; }
+  65% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ribbonFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.svg-draw {
+  stroke-dasharray: 260;
+  animation: drawStroke 1.8s ease-in-out infinite alternate;
+}
+.svg-needle {
+  transform-origin: 50px 50px;
+  animation: sweepNeedle 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.svg-sand {
+  animation: sandFall 1.1s linear infinite;
+}
+.svg-seal-stamp {
+  transform-origin: 60px 62px;
+  animation: envelopeSeal 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ribbon-progress {
+  transform-origin: left center;
+  animation: ribbonFill 1.5s linear forwards;
+}
+.quill-spin {
+  animation: spinSlow 0.9s linear infinite;
+}
+
+/* Anti-Print defense during active Mode 1 questions */
+@media print {
+  .quiz-print-shield {
+    display: none !important;
+  }
+}
+
+/* Respect reduced motion for CSS loaders */
+@media (prefers-reduced-motion: reduce) {
+  .svg-draw,
+  .svg-needle,
+  .svg-sand,
+  .svg-seal-stamp,
+  .ribbon-progress,
+  .quill-spin,
+  .classic-btn-sheen::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
