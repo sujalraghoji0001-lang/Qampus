@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { QuestionDefinitionSchema } from '@quiz/shared';
 import { z } from 'zod';
-import { getAuthenticatedHostId } from '@/lib/host-auth';
+import { getAuthenticatedHost } from '@/lib/host-auth';
+import { appendHostAuditLog } from '@/lib/host-logs';
 import { createForm, listForms } from '@/lib/platform-store';
 
 const CreateFormSchema = z.object({
@@ -28,8 +29,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const hostId = await getAuthenticatedHostId();
-  if (!hostId) return NextResponse.json({ error: 'Host login required.' }, { status: 401 });
+  const host = await getAuthenticatedHost();
+  if (!host) return NextResponse.json({ error: 'Google host login required.' }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const parsed = CreateFormSchema.safeParse(body);
@@ -40,12 +41,21 @@ export async function POST(request: Request) {
     );
   }
   const form = createForm({
-    hostId,
+    hostId: host.id,
     title: parsed.data.title,
     description: parsed.data.description,
     isQuiz: parsed.data.isQuiz,
     viewMode: parsed.data.viewMode,
     questions: parsed.data.questions,
+  });
+  appendHostAuditLog({
+    hostId: host.id,
+    hostEmail: host.email,
+    action: 'FORM_CREATED',
+    resourceType: 'FORM',
+    resourceCode: form.code,
+    summary: `Created form "${form.title}" (${form.code})`,
+    metadata: { questionCount: form.questions.length },
   });
   return NextResponse.json({ ok: true, form }, { status: 201 });
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { validateQuestionAnswer, type QuestionDefinition } from '@quiz/shared';
-import { ClassicButton } from '@/components/ClassicButton';
+import { ClassicButton, ClassicLinkButton } from '@/components/ClassicButton';
 import { WaxSealEnvelopeLoader } from '@/components/Loaders';
 
 interface PublicForm {
@@ -117,39 +117,34 @@ export default function ParticipantFormPage() {
       maxAutoScore?: number | null;
       confirmationMessage?: string;
     };
+    setSubmitting(false);
     if (!res.ok) {
-      setSubmitting(false);
       if (d.fieldErrors) setFieldErrors(d.fieldErrors);
       setError(d.error ?? 'Could not submit form.');
       return;
     }
-    setTimeout(() => {
-      setSubmitting(false);
-      setSubmitted({
-        autoScore: d.autoScore ?? null,
-        maxAutoScore: d.maxAutoScore ?? null,
-        confirmationMessage: d.confirmationMessage ?? 'Your response has been recorded.',
-      });
-    }, 650);
+    setSubmitted({
+      autoScore: d.autoScore ?? null,
+      maxAutoScore: d.maxAutoScore ?? null,
+      confirmationMessage: d.confirmationMessage ?? 'Your response has been recorded.',
+    });
   }
 
   if (notFound) {
     return (
-      <main className="max-w-xl mx-auto px-5 py-16 text-center space-y-4">
+      <main id="main-content" className="max-w-xl mx-auto px-5 py-16 text-center space-y-4">
         <h1 className="font-display text-3xl">Form Not Found</h1>
         <p className="text-sm text-[var(--ink-secondary)]">Check the Form Code and try again.</p>
-        <Link href="/">
-          <ClassicButton variant="secondary" size="sm">
-            ← Back to Home
-          </ClassicButton>
-        </Link>
+        <ClassicLinkButton href="/" variant="secondary" size="sm">
+          ← Back to Home
+        </ClassicLinkButton>
       </main>
     );
   }
 
   if (!form) {
     return (
-      <main className="max-w-xl mx-auto px-5 py-16 text-center text-sm text-[var(--ink-secondary)]">
+      <main id="main-content" className="max-w-xl mx-auto px-5 py-16 text-center text-sm text-[var(--ink-secondary)]">
         Loading form...
       </main>
     );
@@ -161,7 +156,7 @@ export default function ParticipantFormPage() {
 
   if (submitted) {
     return (
-      <main className="max-w-2xl mx-auto px-5 py-14">
+      <main id="main-content" className="max-w-2xl mx-auto px-5 py-14">
         <div className="editorial-card rounded-xl p-8 text-center space-y-4 border-t-4 border-t-[#1B4332]">
           <p className="font-mono-tabular text-xs uppercase tracking-wider text-[#1B4332]">
             All set
@@ -177,11 +172,9 @@ export default function ParticipantFormPage() {
             </div>
           )}
           <div>
-            <Link href="/">
-              <ClassicButton variant="secondary" size="sm">
-                ← Back to Home
-              </ClassicButton>
-            </Link>
+            <ClassicLinkButton href="/" variant="secondary" size="sm">
+              ← Back to Home
+            </ClassicLinkButton>
           </div>
         </div>
       </main>
@@ -192,13 +185,13 @@ export default function ParticipantFormPage() {
     form.viewMode === 'PER_QUESTION' ? [form.questions[stepIdx]!] : form.questions;
 
   return (
-    <main className="max-w-3xl mx-auto px-5 py-8 sm:py-12 space-y-6">
+    <main id="main-content" className="max-w-3xl mx-auto px-5 py-8 sm:py-12 space-y-6">
       <div className="editorial-card rounded-xl p-7 border-t-4 border-t-[#1B4332] space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono-tabular text-xs uppercase tracking-wider text-[#B4831D]">
+          <p className="font-mono-tabular text-xs uppercase tracking-wider text-[var(--accent-brass-text)]">
             Form · {form.code}
           </p>
-          <Link href="/" className="text-xs text-[var(--ink-secondary)] hover:underline">
+          <Link href="/" className="inline-flex min-h-[44px] items-center text-xs text-[var(--ink-secondary)] hover:underline">
             ← Home
           </Link>
         </div>
@@ -211,7 +204,7 @@ export default function ParticipantFormPage() {
           This form is no longer accepting responses.
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {stepIdx === 0 && (
             <div className="editorial-card rounded-xl p-5 space-y-2">
               <label htmlFor="resp-name" className="block text-sm font-medium">
@@ -222,7 +215,7 @@ export default function ParticipantFormPage() {
                 value={respondentName}
                 onChange={(e) => setRespondentName(e.target.value)}
                 placeholder="Enter your name"
-                className="w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
               />
             </div>
           )}
@@ -231,89 +224,256 @@ export default function ParticipantFormPage() {
             const val = answers[q.id];
             const opts = q.optionsJson;
             const err = fieldErrors[q.id];
+            const inputId = `form-q-${q.id}`;
+            const errId = `form-q-err-${q.id}`;
+            const isGroup =
+              q.type === 'MULTIPLE_CHOICE' ||
+              q.type === 'CHECKBOXES' ||
+              q.type === 'LINEAR_SCALE' ||
+              q.type === 'RATING' ||
+              q.type === 'MULTIPLE_CHOICE_GRID' ||
+              q.type === 'CHECKBOX_GRID';
+
+            const labelContent = (
+              <>
+                {q.promptText}
+                {q.required && (
+                  <span className="text-[#9B2226] ml-1" aria-hidden="true">
+                    *
+                  </span>
+                )}
+              </>
+            );
+
+            if (isGroup) {
+              return (
+                <fieldset
+                  key={q.id}
+                  aria-describedby={err ? errId : undefined}
+                  className={`editorial-card rounded-xl p-6 space-y-3 ${err ? 'border-[#9B2226]' : ''}`}
+                >
+                  <legend className="font-display text-xl float-left w-full mb-1">
+                    {labelContent}
+                    {q.required && <span className="sr-only"> (required)</span>}
+                  </legend>
+                  <div className="clear-both space-y-3">
+                    {q.description && <p className="text-xs text-[var(--ink-secondary)]">{q.description}</p>}
+
+                    {q.type === 'MULTIPLE_CHOICE' && (
+                      <div className="space-y-2">
+                        {(opts?.choices ?? []).map((c) => (
+                          <label
+                            key={c.id}
+                            className={`flex min-h-[44px] items-center gap-3 rounded-lg border p-3 cursor-pointer ${
+                              val === c.id ? 'border-[#1B4332] bg-[#1B4332]/5' : 'border-[var(--border-stone)] bg-[#FAF8F4]'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name={q.id}
+                              checked={val === c.id}
+                              onChange={() => setAnswer(q.id, c.id)}
+                            />
+                            <span className="text-sm">{c.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.type === 'CHECKBOXES' && (
+                      <div className="space-y-2">
+                        {(opts?.choices ?? []).map((c) => {
+                          const arr = Array.isArray(val) ? (val as string[]) : [];
+                          const checked = arr.includes(c.id);
+                          return (
+                            <label
+                              key={c.id}
+                              className={`flex min-h-[44px] items-center gap-3 rounded-lg border p-3 cursor-pointer ${
+                                checked ? 'border-[#1B4332] bg-[#1B4332]/5' : 'border-[var(--border-stone)] bg-[#FAF8F4]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setAnswer(q.id, checked ? arr.filter((x) => x !== c.id) : [...arr, c.id])
+                                }
+                              />
+                              <span className="text-sm">{c.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {q.type === 'LINEAR_SCALE' && (
+                      <div className="flex flex-wrap gap-2">
+                        {Array.from(
+                          { length: (opts?.scaleMax ?? 5) - (opts?.scaleMin ?? 1) + 1 },
+                          (_, i) => (opts?.scaleMin ?? 1) + i
+                        ).map((num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            aria-pressed={val === num}
+                            onClick={() => setAnswer(q.id, num)}
+                            className={`h-11 w-11 rounded-lg border font-mono-tabular text-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4831D] ${
+                              val === num ? 'bg-[#1B4332] text-[#FAF8F4] border-[#1B4332]' : 'bg-[#FAF8F4] border-[var(--border-stone)]'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.type === 'RATING' && (
+                      <div className="flex gap-2">
+                        {Array.from({ length: opts?.ratingLevels ?? 5 }, (_, i) => i + 1).map((lvl) => {
+                          const total = opts?.ratingLevels ?? 5;
+                          const selected = Number(val ?? 0) >= lvl;
+                          return (
+                            <button
+                              key={lvl}
+                              type="button"
+                              aria-label={`Rate ${lvl} out of ${total}`}
+                              aria-pressed={Number(val ?? 0) === lvl}
+                              onClick={() => setAnswer(q.id, lvl)}
+                              className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-3xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4831D] ${
+                                selected ? 'text-[#B4831D]' : 'text-[#D8D1C5]'
+                              }`}
+                            >
+                              <span aria-hidden="true">
+                                {opts?.ratingIcon === 'HEART' ? '♥' : opts?.ratingIcon === 'THUMBS_UP' ? '▲' : '★'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {(q.type === 'MULTIPLE_CHOICE_GRID' || q.type === 'CHECKBOX_GRID') && (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr>
+                              <th scope="col" className="p-2 text-left text-xs text-[var(--ink-secondary)]">
+                                Option
+                              </th>
+                              {(opts?.columns ?? []).map((col) => (
+                                <th key={col.id} scope="col" className="p-2 text-xs text-[var(--ink-secondary)]">
+                                  {col.label}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(opts?.rows ?? []).map((row) => {
+                              const grid = (typeof val === 'object' && val !== null ? val : {}) as Record<
+                                string,
+                                string | string[]
+                              >;
+                              return (
+                                <tr key={row.id} className="border-t editorial-rule">
+                                  <th scope="row" className="p-2 text-left font-medium">
+                                    {row.label}
+                                  </th>
+                                  {(opts?.columns ?? []).map((col) => {
+                                    if (q.type === 'MULTIPLE_CHOICE_GRID') {
+                                      return (
+                                        <td key={col.id} className="p-2 text-center">
+                                          <input
+                                            type="radio"
+                                            name={`${q.id}-${row.id}`}
+                                            aria-label={`${row.label}: ${col.label}`}
+                                            checked={grid[row.id] === col.id}
+                                            onChange={() => setAnswer(q.id, { ...grid, [row.id]: col.id })}
+                                          />
+                                        </td>
+                                      );
+                                    }
+                                    const rowVals = Array.isArray(grid[row.id]) ? (grid[row.id] as string[]) : [];
+                                    const checked = rowVals.includes(col.id);
+                                    return (
+                                      <td key={col.id} className="p-2 text-center">
+                                        <input
+                                          type="checkbox"
+                                          aria-label={`${row.label}: ${col.label}`}
+                                          checked={checked}
+                                          onChange={() =>
+                                            setAnswer(q.id, {
+                                              ...grid,
+                                              [row.id]: checked
+                                                ? rowVals.filter((x) => x !== col.id)
+                                                : [...rowVals, col.id],
+                                            })
+                                          }
+                                        />
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {err && (
+                      <p id={errId} role="alert" className="text-xs text-[#9B2226] font-medium">
+                        {err}
+                      </p>
+                    )}
+                  </div>
+                </fieldset>
+              );
+            }
 
             return (
               <div
                 key={q.id}
                 className={`editorial-card rounded-xl p-6 space-y-3 ${err ? 'border-[#9B2226]' : ''}`}
               >
-                <label className="block font-display text-xl">
-                  {q.promptText}
-                  {q.required && <span className="text-[#9B2226] ml-1">*</span>}
+                <label htmlFor={inputId} className="block font-display text-xl">
+                  {labelContent}
+                  {q.required && <span className="sr-only"> (required)</span>}
                 </label>
                 {q.description && <p className="text-xs text-[var(--ink-secondary)]">{q.description}</p>}
 
                 {q.type === 'SHORT_ANSWER' && (
                   <input
+                    id={inputId}
                     value={String(val ?? '')}
+                    aria-invalid={Boolean(err) || undefined}
+                    aria-describedby={err ? errId : undefined}
                     onChange={(e) => setAnswer(q.id, e.target.value)}
                     placeholder="Your answer"
-                    className="w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm"
+                    className="min-h-[44px] w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
                   />
                 )}
 
                 {q.type === 'PARAGRAPH' && (
                   <textarea
+                    id={inputId}
                     rows={4}
                     value={String(val ?? '')}
+                    aria-invalid={Boolean(err) || undefined}
+                    aria-describedby={err ? errId : undefined}
                     onChange={(e) => setAnswer(q.id, e.target.value)}
                     placeholder="Your answer"
-                    className="w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm"
+                    className="w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
                   />
-                )}
-
-                {q.type === 'MULTIPLE_CHOICE' && (
-                  <div className="space-y-2">
-                    {(opts?.choices ?? []).map((c) => (
-                      <label
-                        key={c.id}
-                        className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${
-                          val === c.id ? 'border-[#1B4332] bg-[#1B4332]/5' : 'border-[var(--border-stone)] bg-[#FAF8F4]'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name={q.id}
-                          checked={val === c.id}
-                          onChange={() => setAnswer(q.id, c.id)}
-                        />
-                        <span className="text-sm">{c.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-
-                {q.type === 'CHECKBOXES' && (
-                  <div className="space-y-2">
-                    {(opts?.choices ?? []).map((c) => {
-                      const arr = Array.isArray(val) ? (val as string[]) : [];
-                      const checked = arr.includes(c.id);
-                      return (
-                        <label
-                          key={c.id}
-                          className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${
-                            checked ? 'border-[#1B4332] bg-[#1B4332]/5' : 'border-[var(--border-stone)] bg-[#FAF8F4]'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setAnswer(q.id, checked ? arr.filter((x) => x !== c.id) : [...arr, c.id])
-                            }
-                          />
-                          <span className="text-sm">{c.label}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
                 )}
 
                 {q.type === 'DROPDOWN' && (
                   <select
+                    id={inputId}
                     value={String(val ?? '')}
+                    aria-invalid={Boolean(err) || undefined}
+                    aria-describedby={err ? errId : undefined}
                     onChange={(e) => setAnswer(q.id, e.target.value)}
-                    className="w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm"
+                    className="min-h-[44px] w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
                   >
                     <option value="">Choose...</option>
                     {(opts?.choices ?? []).map((c) => (
@@ -324,145 +484,65 @@ export default function ParticipantFormPage() {
                   </select>
                 )}
 
-                {q.type === 'LINEAR_SCALE' && (
-                  <div className="flex flex-wrap gap-2">
-                    {Array.from(
-                      { length: (opts?.scaleMax ?? 5) - (opts?.scaleMin ?? 1) + 1 },
-                      (_, i) => (opts?.scaleMin ?? 1) + i
-                    ).map((num) => (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => setAnswer(q.id, num)}
-                        className={`h-10 w-10 rounded-lg border font-mono-tabular text-sm cursor-pointer ${
-                          val === num ? 'bg-[#1B4332] text-[#FAF8F4]' : 'bg-[#FAF8F4] border-[var(--border-stone)]'
-                        }`}
-                      >
-                        {num}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {q.type === 'RATING' && (
-                  <div className="flex gap-2">
-                    {Array.from({ length: opts?.ratingLevels ?? 5 }, (_, i) => i + 1).map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => setAnswer(q.id, lvl)}
-                        className={`text-3xl cursor-pointer ${
-                          Number(val ?? 0) >= lvl ? 'text-[#B4831D]' : 'text-[#D8D1C5]'
-                        }`}
-                      >
-                        {opts?.ratingIcon === 'HEART' ? '♥' : opts?.ratingIcon === 'THUMBS_UP' ? '▲' : '★'}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {(q.type === 'MULTIPLE_CHOICE_GRID' || q.type === 'CHECKBOX_GRID') && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr>
-                          <th />
-                          {(opts?.columns ?? []).map((col) => (
-                            <th key={col.id} className="p-2 text-xs text-[var(--ink-secondary)]">
-                              {col.label}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(opts?.rows ?? []).map((row) => {
-                          const grid = (typeof val === 'object' && val !== null ? val : {}) as Record<
-                            string,
-                            string | string[]
-                          >;
-                          return (
-                            <tr key={row.id} className="border-t editorial-rule">
-                              <td className="p-2 font-medium">{row.label}</td>
-                              {(opts?.columns ?? []).map((col) => {
-                                if (q.type === 'MULTIPLE_CHOICE_GRID') {
-                                  return (
-                                    <td key={col.id} className="p-2 text-center">
-                                      <input
-                                        type="radio"
-                                        name={`${q.id}-${row.id}`}
-                                        checked={grid[row.id] === col.id}
-                                        onChange={() => setAnswer(q.id, { ...grid, [row.id]: col.id })}
-                                      />
-                                    </td>
-                                  );
-                                }
-                                const rowVals = Array.isArray(grid[row.id]) ? (grid[row.id] as string[]) : [];
-                                const checked = rowVals.includes(col.id);
-                                return (
-                                  <td key={col.id} className="p-2 text-center">
-                                    <input
-                                      type="checkbox"
-                                      checked={checked}
-                                      onChange={() =>
-                                        setAnswer(q.id, {
-                                          ...grid,
-                                          [row.id]: checked
-                                            ? rowVals.filter((x) => x !== col.id)
-                                            : [...rowVals, col.id],
-                                        })
-                                      }
-                                    />
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
                 {q.type === 'FILE_UPLOAD' && (
                   <div className="rounded-lg border border-dashed border-[var(--border-stone)] bg-[#FAF8F4] p-4 space-y-2">
                     <input
+                      id={inputId}
                       type="file"
+                      aria-invalid={Boolean(err) || undefined}
+                      aria-describedby={err ? errId : undefined}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (f) handleFileUpload(q, f);
                       }}
                     />
                     {uploadMsg[q.id] && (
-                      <p className="text-xs font-mono-tabular text-[#1B4332]">{uploadMsg[q.id]}</p>
+                      <p role="status" className="text-xs font-mono-tabular text-[#1B4332]">
+                        {uploadMsg[q.id]}
+                      </p>
                     )}
                   </div>
                 )}
 
                 {q.type === 'DATE' && (
                   <input
+                    id={inputId}
                     type="date"
                     value={String(val ?? '')}
+                    aria-invalid={Boolean(err) || undefined}
+                    aria-describedby={err ? errId : undefined}
                     onChange={(e) => setAnswer(q.id, e.target.value)}
-                    className="rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm font-mono-tabular"
+                    className="min-h-[44px] rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
                   />
                 )}
 
                 {q.type === 'TIME_DURATION' && (
                   <input
+                    id={inputId}
                     type="text"
                     value={String(val ?? '')}
+                    aria-invalid={Boolean(err) || undefined}
+                    aria-describedby={err ? errId : undefined}
                     onChange={(e) => setAnswer(q.id, e.target.value)}
                     placeholder="HH:MM:SS"
-                    className="rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm font-mono-tabular"
+                    className="min-h-[44px] rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2.5 text-sm font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
                   />
                 )}
 
-                {err && <p className="text-xs text-[#9B2226] font-medium">{err}</p>}
+                {err && (
+                  <p id={errId} role="alert" className="text-xs text-[#9B2226] font-medium">
+                    {err}
+                  </p>
+                )}
               </div>
             );
           })}
 
-          {error && <p className="text-sm text-[#9B2226] font-medium">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-[#9B2226] font-medium">
+              {error}
+            </p>
+          )}
 
           <div className="flex items-center justify-between pt-2">
             {form.viewMode === 'PER_QUESTION' && stepIdx > 0 ? (

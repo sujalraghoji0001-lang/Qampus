@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import type { QuestionDefinition } from '@quiz/shared';
-import { ClassicButton } from '@/components/ClassicButton';
+import { ClassicButton, ClassicLinkButton } from '@/components/ClassicButton';
 
 interface FormSubmission {
   id: string;
@@ -112,10 +112,10 @@ export default function HostFormResponsesPage() {
   }
 
   return (
-    <main className="max-w-5xl mx-auto px-5 py-8 sm:px-10 space-y-6">
+    <div className="max-w-5xl mx-auto px-5 py-8 sm:px-10 space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b editorial-rule pb-5">
         <div>
-          <p className="font-mono-tabular text-xs uppercase tracking-wider text-[#B4831D]">
+          <p className="font-mono-tabular text-xs uppercase tracking-wider text-[var(--accent-brass-text)]">
             Form Responses
           </p>
           <h1 className="font-display text-3xl sm:text-4xl">{form.title}</h1>
@@ -142,21 +142,22 @@ export default function HostFormResponsesPage() {
           <ClassicButton variant="primary" size="sm" onClick={exportCsv}>
             Export CSV
           </ClassicButton>
-          <Link href="/host">
-            <ClassicButton variant="ghost" size="sm">
-              ← Dashboard
-            </ClassicButton>
-          </Link>
+          <ClassicLinkButton href="/host" variant="ghost" size="sm">
+            ← Dashboard
+          </ClassicLinkButton>
         </div>
       </header>
+      <main id="main-content" className="space-y-6">
 
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex gap-2">
           {(['SUMMARY', 'QUESTIONS', 'INDIVIDUAL'] as const).map((t) => (
             <button
               key={t}
+              type="button"
+              aria-pressed={tab === t}
               onClick={() => setTab(t)}
-              className={`px-4 py-2 rounded-lg text-xs font-mono-tabular cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-mono-tabular cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4831D] ${
                 tab === t
                   ? 'bg-[#1B4332] text-[#FAF8F4]'
                   : 'border border-[var(--border-stone)] bg-white'
@@ -210,8 +211,17 @@ export default function HostFormResponsesPage() {
                             {count} ({pct}%)
                           </span>
                         </div>
-                        <div className="h-2 rounded-full bg-[#E2DDD3] overflow-hidden">
-                          <div className="h-full bg-[#1B4332]" style={{ width: `${pct}%` }} />
+                        <div
+                          className="h-2 rounded-full bg-[#E2DDD3] overflow-hidden"
+                          role="progressbar"
+                          aria-valuenow={pct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <div
+                            className="h-full w-full origin-left bg-[#1B4332] transition-transform duration-300 motion-reduce:transition-none"
+                            style={{ transform: `scaleX(${Math.max(0, Math.min(1, pct / 100))})` }}
+                          />
                         </div>
                       </div>
                     );
@@ -260,6 +270,7 @@ export default function HostFormResponsesPage() {
           ))}
         </div>
       )}
-    </main>
+      </main>
+    </div>
   );
 }

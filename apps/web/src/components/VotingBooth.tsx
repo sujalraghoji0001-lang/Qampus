@@ -261,7 +261,7 @@ export function VotingBooth({ event, electionConfig, candidates, initialTally }:
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-display text-xl">{c.name}</p>
-                      <p className="text-xs font-mono-tabular text-[#B4831D]">{c.subtitle}</p>
+                      <p className="text-xs font-mono-tabular text-[var(--accent-brass-text)]">{c.subtitle}</p>
                       <p className="text-sm text-[var(--ink-secondary)] mt-1">{c.manifesto}</p>
                     </div>
                     {selected && (

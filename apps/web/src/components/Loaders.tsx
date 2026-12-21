@@ -33,7 +33,7 @@ export function ChronometerLoader({ title }: { title: string }) {
           <circle cx="50" cy="50" r="4.5" fill="#B4831D" stroke="#FAF8F4" strokeWidth="1.5" />
         </g>
       </svg>
-      <p className="font-mono-tabular text-xs uppercase tracking-wider text-[#B4831D] mb-2">
+      <p className="font-mono-tabular text-xs uppercase tracking-wider text-[var(--accent-brass-text)] mb-2">
         Getting ready...
       </p>
       <h2 className="font-display text-2xl sm:text-3xl italic text-[var(--ink-primary)] max-w-md">

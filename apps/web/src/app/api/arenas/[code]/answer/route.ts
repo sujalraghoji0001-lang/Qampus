@@ -31,6 +31,8 @@ export async function POST(
   return NextResponse.json({
     ok: true,
     responseTimeMs: res.responseTimeMs,
+    isFair: res.isFair,
+    disqualificationReason: res.disqualificationReason,
     arena: arena ? buildArenaPublicSnapshot(arena, false) : null,
   });
 }

@@ -1,3 +1,4 @@
+import { getAuthenticatedHostId } from '@/lib/host-auth';
 import { buildArenaPublicSnapshot, getArenaByCode, subscribeChannel } from '@/lib/platform-store';
 
 export const dynamic = 'force-dynamic';
@@ -9,12 +10,16 @@ export async function GET(
   const { code } = await context.params;
   const upper = code.trim().toUpperCase();
   const url = new URL(request.url);
-  const isHost = url.searchParams.get('role') === 'host';
+  const wantsHost = url.searchParams.get('role') === 'host';
   const arena = getArenaByCode(upper);
 
   if (!arena) {
     return new Response('Arena not found', { status: 404 });
   }
+
+  // Strictly require authenticated Google host session before exposing host details or answer keys.
+  const hostId = wantsHost ? await getAuthenticatedHostId() : null;
+  const isHost = Boolean(wantsHost && hostId);
 
   const encoder = new TextEncoder();
   let cleanup = () => {};

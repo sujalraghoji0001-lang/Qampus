@@ -207,7 +207,7 @@ export default function NewArenaPage() {
           {questions.map((q, qIdx) => (
             <div key={qIdx} className="editorial-card rounded-xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-mono-tabular text-xs font-semibold text-[#B4831D]">
+                <span className="font-mono-tabular text-xs font-semibold text-[var(--accent-brass-text)]">
                   QUESTION {qIdx + 1}
                 </span>
                 <div className="flex items-center gap-3">

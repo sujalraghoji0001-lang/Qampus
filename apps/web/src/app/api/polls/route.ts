@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAuthenticatedHostId } from '@/lib/host-auth';
+import { getAuthenticatedHost } from '@/lib/host-auth';
+import { appendHostAuditLog } from '@/lib/host-logs';
 import { buildPollSnapshot, createPoll, listPolls } from '@/lib/platform-store';
 
 const CreatePollSchema = z.object({
@@ -17,8 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const hostId = await getAuthenticatedHostId();
-  if (!hostId) return NextResponse.json({ error: 'Host login required.' }, { status: 401 });
+  const host = await getAuthenticatedHost();
+  if (!host) return NextResponse.json({ error: 'Google host login required.' }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const parsed = CreatePollSchema.safeParse(body);
@@ -29,12 +30,21 @@ export async function POST(request: Request) {
     );
   }
   const poll = createPoll({
-    hostId,
+    hostId: host.id,
     question: parsed.data.question,
     description: parsed.data.description,
     anonymityMode: parsed.data.anonymityMode,
     allowMultiple: parsed.data.allowMultiple,
     options: parsed.data.options,
+  });
+  appendHostAuditLog({
+    hostId: host.id,
+    hostEmail: host.email,
+    action: 'POLL_CREATED',
+    resourceType: 'POLL',
+    resourceCode: poll.code,
+    summary: `Created ${poll.anonymityMode.toLowerCase()} poll (${poll.code})`,
+    metadata: { optionCount: poll.options.length, anonymityMode: poll.anonymityMode },
   });
   return NextResponse.json({ ok: true, poll: buildPollSnapshot(poll) }, { status: 201 });
 }

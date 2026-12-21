@@ -2,9 +2,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /**
  * Next.js 16 proxy.ts convention (replaces deprecated middleware.ts).
- * Performs fast cookie-existence redirect checks on /host/* routes.
+ * Performs fast Better Auth session cookie checks on /host/* routes.
+ * Demo login cookies are NOT accepted — hosts must sign in via Google OAuth.
  * Authoritative session validation ALWAYS runs server-side via
- * auth.api.getSession({ headers: await headers() }) inside layouts/handlers.
+ * auth.api.getSession({ headers: await headers() }) inside handlers/pages.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -12,8 +13,7 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith('/host') && !pathname.startsWith('/host/login')) {
     const hasSessionCookie =
       request.cookies.has('better-auth.session_token') ||
-      request.cookies.has('__Secure-better-auth.session_token') ||
-      request.cookies.has('quiz_host_demo');
+      request.cookies.has('__Secure-better-auth.session_token');
 
     if (!hasSessionCookie) {
       const loginUrl = new URL('/host/login', request.url);

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedHostId } from '@/lib/host-auth';
+import { getAuthenticatedHost, getAuthenticatedHostId } from '@/lib/host-auth';
+import { appendHostAuditLog } from '@/lib/host-logs';
 import { getFormByCode } from '@/lib/platform-store';
 
 export async function GET(
@@ -40,8 +41,8 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  const hostId = await getAuthenticatedHostId();
-  if (!hostId) return NextResponse.json({ error: 'Host login required.' }, { status: 401 });
+  const host = await getAuthenticatedHost();
+  if (!host) return NextResponse.json({ error: 'Google host login required.' }, { status: 401 });
   const { slug: code } = await context.params;
   const form = getFormByCode(code);
   if (!form) return NextResponse.json({ error: 'Form not found.' }, { status: 404 });
@@ -50,6 +51,15 @@ export async function PATCH(
   if (typeof body.acceptResponses === 'boolean') {
     form.acceptResponses = body.acceptResponses;
     form.updatedAt = new Date().toISOString();
+    appendHostAuditLog({
+      hostId: host.id,
+      hostEmail: host.email,
+      action: 'FORM_UPDATED',
+      resourceType: 'FORM',
+      resourceCode: form.code,
+      summary: `${form.acceptResponses ? 'Resumed' : 'Paused'} responses on form ${form.code}`,
+      metadata: { acceptResponses: form.acceptResponses },
+    });
   }
   return NextResponse.json({ ok: true, acceptResponses: form.acceptResponses });
 }

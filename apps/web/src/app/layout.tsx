@@ -33,6 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="antialiased selection:bg-[#E9D8A6] selection:text-[#141C2B]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#141C2B] focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-[#FAF8F4] focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
+        >
+          Skip to main content
+        </a>
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

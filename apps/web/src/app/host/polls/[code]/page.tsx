@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ClassicButton } from '@/components/ClassicButton';
+import { ClassicButton, ClassicLinkButton } from '@/components/ClassicButton';
 
 interface PollSnapshot {
   id: string;
@@ -67,7 +67,7 @@ export default function HostPollResultsPage() {
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-5 py-8 sm:px-10 space-y-6">
+    <div className="max-w-3xl mx-auto px-5 py-8 sm:px-10 space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b editorial-rule pb-5">
         <div>
           <p className="font-mono-tabular text-xs uppercase tracking-wider text-[#9B2226]">
@@ -91,13 +91,12 @@ export default function HostPollResultsPage() {
           >
             {copied ? 'Link Copied!' : 'Copy Link'}
           </ClassicButton>
-          <Link href="/host">
-            <ClassicButton variant="ghost" size="sm">
-              ← Dashboard
-            </ClassicButton>
-          </Link>
+          <ClassicLinkButton href="/host" variant="ghost" size="sm">
+            ← Dashboard
+          </ClassicLinkButton>
         </div>
       </header>
+      <main id="main-content">
 
       <div className="editorial-card rounded-xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -112,6 +111,7 @@ export default function HostPollResultsPage() {
             <ClassicButton
               variant={showPercent ? 'brass' : 'secondary'}
               size="sm"
+              aria-pressed={showPercent}
               onClick={() => setShowPercent((v) => !v)}
             >
               {showPercent ? 'Hide %' : 'Show %'}
@@ -132,10 +132,17 @@ export default function HostPollResultsPage() {
                   {showPercent ? ` (${o.percentage}%)` : ''}
                 </span>
               </div>
-              <div className="h-3 rounded-full bg-[#E2DDD3] overflow-hidden">
+              <div
+                className="h-3 rounded-full bg-[#E2DDD3] overflow-hidden"
+                role="progressbar"
+                aria-label={`${o.label} vote share`}
+                aria-valuenow={Math.round(o.percentage)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
                 <div
-                  className="h-full bg-[#1B4332] transition-all duration-500"
-                  style={{ width: `${o.percentage}%` }}
+                  className="h-full w-full origin-left bg-[#1B4332] transition-transform duration-500 motion-reduce:transition-none"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, o.percentage / 100))})` }}
                 />
               </div>
               {poll.anonymityMode === 'ANNOUNCED' && o.voters.length > 0 && (
@@ -147,6 +154,7 @@ export default function HostPollResultsPage() {
           ))}
         </div>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

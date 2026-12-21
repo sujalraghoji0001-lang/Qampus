@@ -261,7 +261,7 @@ export function FormsRunner({ event, sections, questions }: Props) {
     <div className="max-w-3xl mx-auto px-5 py-8 sm:py-12">
       <header className="border-b editorial-rule pb-4 mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[#B4831D]">
+          <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[var(--accent-brass-text)]">
             Mode 2 · 12-Type Google Forms Parity
           </p>
           <h1 className="font-display text-2xl sm:text-3xl">{event.customTitle}</h1>
@@ -607,7 +607,7 @@ function QuestionField({
             }}
             className="block w-full text-sm"
           />
-          {uploading && <p className="text-xs font-mono-tabular text-[#B4831D]">Verifying magic bytes...</p>}
+          {uploading && <p className="text-xs font-mono-tabular text-[var(--accent-brass-text)]">Verifying magic bytes...</p>}
           {uploadMsg && <p className="text-xs font-mono-tabular text-[#1B4332]">{uploadMsg}</p>}
         </div>
       )}

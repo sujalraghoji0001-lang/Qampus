@@ -11,6 +11,7 @@
   --accent-forest: #1B4332;
   --accent-forest-hover: #143326;
   --accent-brass: #B4831D;
+  --accent-brass-text: #8A6312;
   --accent-brass-soft: #E9D8A6;
   --accent-crimson: #9B2226;
   --host-dark-bg: #111622;
@@ -32,6 +33,7 @@
   --ink-secondary: #B8C0CC;
   --accent-forest: #2D6A4F;
   --accent-forest-hover: #3B8261;
+  --accent-brass-text: #E9D8A6;
   --shadow-editorial: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
@@ -95,6 +97,18 @@
 }
 .classic-btn-sheen:hover:not(:disabled)::after {
   transform: translateX(120%);
+}
+
+/* Tactile CSS error shake (0 KB JS runtime overhead) */
+@keyframes classicErrorShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.classic-btn-error {
+  animation: classicErrorShake 0.36s ease-in-out;
 }
 
 /* Bespoke Loader SVG Animations (0 KB JS runtime overhead) */
@@ -166,6 +180,7 @@
   .svg-seal-stamp,
   .ribbon-progress,
   .quill-spin,
+  .classic-btn-error,
   .classic-btn-sheen::after {
     animation: none !important;
     transition: none !important;

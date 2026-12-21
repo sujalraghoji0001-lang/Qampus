@@ -33,6 +33,12 @@ export interface ArenaParticipant {
   totalCorrect: number;
   totalCorrectTimeMs: number;
   totalScore: number;
+  fairCorrect: number;
+  fairCorrectTimeMs: number;
+  fairScore: number;
+  fairAnswersCount: number;
+  unfairAnswersCount: number;
+  flaggedQuestionIds: string[];
   integrityFlagsCount: number;
   lastIntegrityEvent: string | null;
   accessibleOverride: boolean;
@@ -43,6 +49,8 @@ export interface ArenaResponse {
   participantId: string;
   optionId: string;
   isCorrect: boolean;
+  isFair: boolean;
+  disqualificationReason: IntegrityEventType | null;
   responseTimeMs: number;
   pointsAwarded: number;
   submittedAt: string;
@@ -364,31 +372,114 @@ export function updateArenaConfig(
   return arena;
 }
 
-export function computeArenaLeaderboard(arena: ArenaRecord) {
-  return [...arena.participants]
-    .sort((a, b) => {
-      // Correct answers first, then fastest total correct response time on top!
-      if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect - a.totalCorrect;
-      if (a.totalCorrect > 0 && a.totalCorrectTimeMs !== b.totalCorrectTimeMs) {
-        return a.totalCorrectTimeMs - b.totalCorrectTimeMs;
+function ensureParticipantIntegrityFields(p: ArenaParticipant): ArenaParticipant {
+  if (!Array.isArray(p.flaggedQuestionIds)) p.flaggedQuestionIds = [];
+  if (typeof p.fairCorrect !== 'number') p.fairCorrect = p.totalCorrect ?? 0;
+  if (typeof p.fairCorrectTimeMs !== 'number') p.fairCorrectTimeMs = p.totalCorrectTimeMs ?? 0;
+  if (typeof p.fairScore !== 'number') p.fairScore = p.totalScore ?? 0;
+  if (typeof p.fairAnswersCount !== 'number') p.fairAnswersCount = 0;
+  if (typeof p.unfairAnswersCount !== 'number') p.unfairAnswersCount = 0;
+  return p;
+}
+
+function recomputeParticipantTotals(arena: ArenaRecord, participant: ArenaParticipant) {
+  ensureParticipantIntegrityFields(participant);
+  const flaggedSet = new Set(participant.flaggedQuestionIds);
+  let totalCorrect = 0;
+  let totalCorrectTimeMs = 0;
+  let totalScore = 0;
+  let fairCorrect = 0;
+  let fairCorrectTimeMs = 0;
+  let fairScore = 0;
+  let fairAnswersCount = 0;
+  let unfairAnswersCount = 0;
+
+  for (const r of arena.responses) {
+    if (r.participantId !== participant.id) continue;
+    const isFair = r.isFair !== false && !flaggedSet.has(r.questionId);
+    r.isFair = isFair;
+    if (r.isCorrect) {
+      totalCorrect += 1;
+      totalCorrectTimeMs += r.responseTimeMs;
+      totalScore += r.pointsAwarded;
+    }
+    if (isFair) {
+      fairAnswersCount += 1;
+      if (r.isCorrect) {
+        fairCorrect += 1;
+        fairCorrectTimeMs += r.responseTimeMs;
+        fairScore += r.pointsAwarded;
       }
-      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+    } else {
+      unfairAnswersCount += 1;
+    }
+  }
+
+  participant.totalCorrect = totalCorrect;
+  participant.totalCorrectTimeMs = totalCorrectTimeMs;
+  participant.totalScore = totalScore;
+  participant.fairCorrect = fairCorrect;
+  participant.fairCorrectTimeMs = fairCorrectTimeMs;
+  participant.fairScore = fairScore;
+  participant.fairAnswersCount = fairAnswersCount;
+  participant.unfairAnswersCount = unfairAnswersCount;
+}
+
+export function isParticipantFairOnLeaderboard(arena: ArenaRecord, p: ArenaParticipant): boolean {
+  ensureParticipantIntegrityFields(p);
+  const pResponses = arena.responses.filter((r) => r.participantId === p.id);
+  const hasFairAnswer = pResponses.some((r) => r.isFair !== false);
+  const hasUnfairFlag =
+    p.flaggedQuestionIds.length > 0 ||
+    p.integrityFlagsCount > 0 ||
+    pResponses.some((r) => r.isFair === false);
+  return hasFairAnswer && !hasUnfairFlag;
+}
+
+export function computeArenaLeaderboard(arena: ArenaRecord) {
+  return arena.participants
+    .map((p) => {
+      recomputeParticipantTotals(arena, p);
+      return p;
+    })
+    // STRICT RULE: Leaderboard displays ONLY participants with fair answers (zero cheating flags).
+    .filter((p) => isParticipantFairOnLeaderboard(arena, p))
+    .sort((a, b) => {
+      // Fair correct answers first, then fastest total fair correct response time!
+      if (b.fairCorrect !== a.fairCorrect) return b.fairCorrect - a.fairCorrect;
+      if (a.fairCorrect > 0 && a.fairCorrectTimeMs !== b.fairCorrectTimeMs) {
+        return a.fairCorrectTimeMs - b.fairCorrectTimeMs;
+      }
+      if (b.fairScore !== a.fairScore) return b.fairScore - a.fairScore;
       return a.displayName.localeCompare(b.displayName);
     })
-    .map((p, idx) => ({ ...p, rank: idx + 1 }));
+    .map((p, idx) => ({
+      ...p,
+      totalCorrect: p.fairCorrect,
+      totalCorrectTimeMs: p.fairCorrectTimeMs,
+      totalScore: p.fairScore,
+      rank: idx + 1,
+    }));
 }
 
 export function computeQuestionRoundRanking(arena: ArenaRecord, questionIndex: number) {
   const q = arena.questions[questionIndex];
   if (!q) return [];
-  const pMap = new Map(arena.participants.map((p) => [p.id, p]));
+  const pMap = new Map(arena.participants.map((p) => [p.id, ensureParticipantIntegrityFields(p)]));
   const rows = arena.responses
-    .filter((r) => r.questionId === q.id)
+    // Only fair responses appear in round rankings.
+    .filter((r) => {
+      if (r.questionId !== q.id) return false;
+      const p = pMap.get(r.participantId);
+      if (!p) return false;
+      return r.isFair !== false && !p.flaggedQuestionIds.includes(q.id);
+    })
     .map((r) => ({
       participantId: r.participantId,
       displayName: pMap.get(r.participantId)?.displayName ?? 'Participant',
       optionId: r.optionId,
       isCorrect: r.isCorrect,
+      isFair: true,
       responseTimeMs: r.responseTimeMs,
       pointsAwarded: r.pointsAwarded,
     }))
@@ -460,16 +551,22 @@ export function buildArenaPublicSnapshot(arena: ArenaRecord, includeHostDetails 
     distribution,
     answeredCurrentCount,
     participantsCount: arena.participants.length,
-    participants: arena.participants.map((p) => ({
-      id: p.id,
-      displayName: p.displayName,
-      totalCorrect: p.totalCorrect,
-      totalCorrectTimeMs: p.totalCorrectTimeMs,
-      totalScore: p.totalScore,
-      integrityFlagsCount: p.integrityFlagsCount,
-      lastIntegrityEvent: p.lastIntegrityEvent,
-      accessibleOverride: p.accessibleOverride,
-    })),
+    participants: arena.participants.map((p) => {
+      recomputeParticipantTotals(arena, p);
+      return {
+        id: p.id,
+        displayName: p.displayName,
+        totalCorrect: p.fairCorrect,
+        totalCorrectTimeMs: p.fairCorrectTimeMs,
+        totalScore: p.fairScore,
+        fairAnswersCount: p.fairAnswersCount,
+        unfairAnswersCount: p.unfairAnswersCount,
+        integrityFlagsCount: p.integrityFlagsCount,
+        lastIntegrityEvent: p.lastIntegrityEvent,
+        accessibleOverride: p.accessibleOverride,
+        excludedFromLeaderboard: p.flaggedQuestionIds.length > 0 || p.integrityFlagsCount > 0,
+      };
+    }),
     leaderboard: computeArenaLeaderboard(arena),
     roundRanking:
       arena.phase === 'LEADERBOARD' || arena.phase === 'FINAL'
@@ -479,6 +576,16 @@ export function buildArenaPublicSnapshot(arena: ArenaRecord, includeHostDetails 
       ? {
           questions: arena.questions,
           integrityLog: arena.integrityLog.slice(-50).reverse(),
+          excludedParticipants: arena.participants
+            .filter((p) => p.flaggedQuestionIds.length > 0 || p.integrityFlagsCount > 0)
+            .map((p) => ({
+              id: p.id,
+              displayName: p.displayName,
+              integrityFlagsCount: p.integrityFlagsCount,
+              lastIntegrityEvent: p.lastIntegrityEvent,
+              flaggedQuestionsCount: p.flaggedQuestionIds.length,
+              unfairAnswersCount: p.unfairAnswersCount,
+            })),
         }
       : {}),
   };
@@ -551,6 +658,12 @@ export function joinArenaParticipant(
     totalCorrect: 0,
     totalCorrectTimeMs: 0,
     totalScore: 0,
+    fairCorrect: 0,
+    fairCorrectTimeMs: 0,
+    fairScore: 0,
+    fairAnswersCount: 0,
+    unfairAnswersCount: 0,
+    flaggedQuestionIds: [],
     integrityFlagsCount: 0,
     lastIntegrityEvent: null,
     accessibleOverride: false,
@@ -600,6 +713,12 @@ export function controlArena(
       p.totalCorrect = 0;
       p.totalCorrectTimeMs = 0;
       p.totalScore = 0;
+      p.fairCorrect = 0;
+      p.fairCorrectTimeMs = 0;
+      p.fairScore = 0;
+      p.fairAnswersCount = 0;
+      p.unfairAnswersCount = 0;
+      p.flaggedQuestionIds = [];
       p.integrityFlagsCount = 0;
       p.lastIntegrityEvent = null;
     }
@@ -658,7 +777,7 @@ export function submitArenaAnswer(
   participantId: string,
   questionId: string,
   optionId: string
-): { ok: true; responseTimeMs: number } | { ok: false; error: string } {
+): { ok: true; responseTimeMs: number; isFair: boolean; disqualificationReason: IntegrityEventType | null } | { ok: false; error: string } {
   const arena = getArenaByCode(code);
   if (!arena) return { ok: false, error: 'Arena not found.' };
   if (arena.phase !== 'QUESTION_ACTIVE') {
@@ -672,6 +791,7 @@ export function submitArenaAnswer(
 
   const participant = arena.participants.find((p) => p.id === participantId);
   if (!participant) return { ok: false, error: 'Participant not registered in this Arena.' };
+  ensureParticipantIntegrityFields(participant);
 
   if (arena.responses.some((r) => r.questionId === q.id && r.participantId === participantId)) {
     return { ok: false, error: 'Your answer is already locked.' };
@@ -689,21 +809,26 @@ export function submitArenaAnswer(
     ? Math.round(q.points * 0.5 + q.points * 0.5 * (1 - Math.min(responseTimeMs, limitMs) / limitMs))
     : 0;
 
+  // Check if ONLY this participant already triggered a cheating event on this question.
+  const flaggedForThisQuestion = participant.flaggedQuestionIds.includes(q.id);
+  const isFair = !flaggedForThisQuestion;
+  const disqualificationReason = flaggedForThisQuestion
+    ? ((participant.lastIntegrityEvent as IntegrityEventType | null) ?? 'TAB_HIDDEN')
+    : null;
+
   arena.responses.push({
     questionId: q.id,
     participantId,
     optionId,
     isCorrect,
+    isFair,
+    disqualificationReason,
     responseTimeMs,
-    pointsAwarded,
+    pointsAwarded: isFair ? pointsAwarded : 0,
     submittedAt: new Date().toISOString(),
   });
 
-  if (isCorrect) {
-    participant.totalCorrect += 1;
-    participant.totalCorrectTimeMs += responseTimeMs;
-    participant.totalScore += pointsAwarded;
-  }
+  recomputeParticipantTotals(arena, participant);
 
   // Auto-advance to leaderboard if all joined participants have answered
   const answeredCount = arena.responses.filter((r) => r.questionId === q.id).length;
@@ -715,9 +840,15 @@ export function submitArenaAnswer(
   arena.updatedAt = new Date().toISOString();
   persist();
   emitArenaUpdate(arena);
-  return { ok: true, responseTimeMs };
+  return { ok: true, responseTimeMs, isFair, disqualificationReason };
 }
 
+/**
+ * Isolated per-participant cheating handler.
+ * Strictly affects ONLY `participantId`: marks their current question attempt unfair
+ * and excludes them from the fair-only leaderboard, leaving every other participant
+ * completely unaffected.
+ */
 export function logArenaIntegrityEvent(
   code: string,
   participantId: string,
@@ -727,9 +858,29 @@ export function logArenaIntegrityEvent(
   if (!arena) return null;
   const p = arena.participants.find((item) => item.id === participantId);
   if (!p) return null;
+  ensureParticipantIntegrityFields(p);
 
+  const currentQ = arena.phase === 'QUESTION_ACTIVE' ? arena.questions[arena.currentQuestionIndex] : null;
   p.integrityFlagsCount += 1;
   p.lastIntegrityEvent = eventType;
+
+  // Only affect this participant's record for the active question (if any).
+  if (currentQ) {
+    if (!p.flaggedQuestionIds.includes(currentQ.id)) {
+      p.flaggedQuestionIds.push(currentQ.id);
+    }
+    const existingResponse = arena.responses.find(
+      (r) => r.questionId === currentQ.id && r.participantId === participantId
+    );
+    if (existingResponse) {
+      existingResponse.isFair = false;
+      existingResponse.disqualificationReason = eventType;
+      existingResponse.pointsAwarded = 0;
+    }
+  }
+
+  recomputeParticipantTotals(arena, p);
+
   const entry: IntegrityLogEntry = {
     id: crypto.randomUUID(),
     participantId,
@@ -741,7 +892,14 @@ export function logArenaIntegrityEvent(
   arena.integrityLog.push(entry);
   persist();
   emitArenaUpdate(arena);
-  return entry;
+  return {
+    entry,
+    hostId: arena.hostId,
+    arenaCode: arena.code,
+    affectedParticipantId: p.id,
+    affectedDisplayName: p.displayName,
+    excludedFromLeaderboard: true,
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -87,6 +87,12 @@ export function LiveArenaParticipant({ event, questions }: Props) {
     const triggerVeil = () => {
       setVeiled(true);
       setIntegrityCount((c) => c + 1);
+      // Mark ONLY the current participant as flagged; peers remain unaffected.
+      setParticipants((prev) =>
+        prev.map((p, i) =>
+          i === 0 ? { ...p, integrityFlagsCount: p.integrityFlagsCount + 1 } : p
+        )
+      );
     };
     const clearVeil = () => {
       if (document.visibilityState === 'visible' && document.hasFocus()) {
@@ -100,6 +106,11 @@ export function LiveArenaParticipant({ event, questions }: Props) {
     const blockCopy = (e: Event) => {
       e.preventDefault();
       setIntegrityCount((c) => c + 1);
+      setParticipants((prev) =>
+        prev.map((p, i) =>
+          i === 0 ? { ...p, integrityFlagsCount: p.integrityFlagsCount + 1 } : p
+        )
+      );
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -260,8 +271,10 @@ export function LiveArenaParticipant({ event, questions }: Props) {
 
   const secondsLeft = (remainingMs / 1000).toFixed(1);
   const urgent = remainingMs < 5000;
-  const leaderboard = rankLeaderboard(participants, scoringMode);
-  const roundRanked = rankQuestionResults(roundEntries);
+  const fairParticipants = participants.filter((p) => p.integrityFlagsCount === 0);
+  const leaderboard = rankLeaderboard(fairParticipants, scoringMode);
+  const fairIds = new Set(fairParticipants.map((p) => p.participantId));
+  const roundRanked = rankQuestionResults(roundEntries.filter((e) => fairIds.has(e.participantId)));
 
   return (
     <div className="min-h-screen relative quiz-print-shield">
@@ -291,7 +304,7 @@ export function LiveArenaParticipant({ event, questions }: Props) {
       <div className="max-w-3xl mx-auto px-5 py-8 sm:py-12 relative z-20">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b editorial-rule pb-4 mb-8">
           <div>
-            <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[#B4831D]">
+            <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[var(--accent-brass-text)]">
               Mode 1 · Live Arena · {event.joinCode}
             </p>
             <h1 className="font-display text-2xl sm:text-3xl">{event.customTitle}</h1>
@@ -487,8 +500,8 @@ export function LiveArenaParticipant({ event, questions }: Props) {
               className="editorial-card rounded-xl p-7 space-y-6"
             >
               <div>
-                <p className="font-mono-tabular text-xs uppercase tracking-[0.16em] text-[#B4831D]">
-                  Round {currentIdx + 1} Results · Lowest Time Correct Ranks #1
+                <p className="font-mono-tabular text-xs uppercase tracking-[0.16em] text-[var(--accent-brass-text)]">
+                  Round {currentIdx + 1} Results · Fair Answers Only
                 </p>
                 <h2 className="font-display text-3xl">Speed-Ranked Ledger</h2>
               </div>
@@ -502,7 +515,7 @@ export function LiveArenaParticipant({ event, questions }: Props) {
                     className="flex items-center justify-between rounded-lg border editorial-rule bg-[#FAF8F4] px-4 py-3"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono-tabular font-bold text-[#B4831D] w-7">
+                      <span className="font-mono-tabular font-bold text-[var(--accent-brass-text)] w-7">
                         #{entry.rank}
                       </span>
                       <span className="font-medium">{entry.displayName}</span>
@@ -544,8 +557,8 @@ export function LiveArenaParticipant({ event, questions }: Props) {
               animate={{ opacity: 1, scale: 1 }}
               className="editorial-card rounded-xl p-7 text-center space-y-6"
             >
-              <p className="font-mono-tabular text-xs uppercase tracking-[0.2em] text-[#B4831D]">
-                Final Leaderboard Podium
+              <p className="font-mono-tabular text-xs uppercase tracking-[0.2em] text-[var(--accent-brass-text)]">
+                Final Leaderboard Podium · Fair Answers Only
               </p>
               <h2 className="font-display text-4xl italic">Honors Standing</h2>
 

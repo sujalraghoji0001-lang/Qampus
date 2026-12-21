@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ClassicButton } from '@/components/ClassicButton';
+import { ClassicButton, ClassicLinkButton } from '@/components/ClassicButton';
 
 interface PollSnapshot {
   id: string;
@@ -107,7 +107,6 @@ export default function ParticipantPollPage() {
     if (!poll || poll.status !== 'OPEN') return;
     if (!poll.allowMultiple) {
       setSelected([optId]);
-      // Instant WhatsApp-style single-tap vote!
       castVote([optId]);
       return;
     }
@@ -119,37 +118,34 @@ export default function ParticipantPollPage() {
 
   if (notFound) {
     return (
-      <main className="max-w-xl mx-auto px-5 py-16 text-center space-y-4">
+      <main id="main-content" className="max-w-xl mx-auto px-5 py-16 text-center space-y-4">
         <h1 className="font-display text-3xl">Poll Not Found</h1>
-        <Link href="/">
-          <ClassicButton variant="secondary" size="sm">
-            ← Back to Home
-          </ClassicButton>
-        </Link>
+        <ClassicLinkButton href="/" variant="secondary" size="sm">
+          ← Back to Home
+        </ClassicLinkButton>
       </main>
     );
   }
 
   if (!poll) {
     return (
-      <main className="max-w-xl mx-auto px-5 py-16 text-center text-sm text-[var(--ink-secondary)]">
+      <main id="main-content" className="max-w-xl mx-auto px-5 py-16 text-center text-sm text-[var(--ink-secondary)]">
         Loading poll...
       </main>
     );
   }
 
   return (
-    <main className="max-w-xl mx-auto px-5 py-10 space-y-6">
+    <main id="main-content" className="max-w-xl mx-auto px-5 py-10 space-y-6">
       <div className="flex items-center justify-between text-xs font-mono-tabular text-[var(--ink-secondary)]">
         <span>
           {poll.anonymityMode === 'ANONYMOUS' ? 'Anonymous' : 'Announced'} Poll · {poll.code}
         </span>
-        <Link href="/" className="hover:underline">
+        <Link href="/" className="inline-flex min-h-[44px] items-center hover:underline">
           ← Home
         </Link>
       </div>
 
-      {/* WhatsApp Polls-inspired crisp card with refined editorial aesthetic */}
       <section className="editorial-card rounded-2xl p-6 sm:p-7 space-y-5">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -179,23 +175,29 @@ export default function ParticipantPollPage() {
             <input
               id="poll-voter-name"
               value={voterName}
-              onChange={(e) => setVoterName(e.target.value)}
+              aria-invalid={Boolean(error) || undefined}
+              aria-describedby={error ? 'poll-error-msg' : undefined}
+              onChange={(e) => {
+                setVoterName(e.target.value);
+                setError(null);
+              }}
               placeholder="Enter your name"
-              className="w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2 text-sm"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--border-stone)] bg-[#FAF8F4] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#B4831D]"
             />
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-3" role="group" aria-label={poll.question}>
           {poll.options.map((o) => {
             const isPicked = selected.includes(o.id);
             return (
               <button
                 key={o.id}
                 type="button"
+                aria-pressed={isPicked}
                 disabled={voting || poll.status !== 'OPEN'}
                 onClick={() => handleOptionClick(o.id)}
-                className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer disabled:cursor-default ${
+                className={`w-full min-h-[44px] text-left rounded-xl border p-3.5 transition-colors cursor-pointer disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4831D] ${
                   isPicked
                     ? 'border-[#1B4332] bg-[#1B4332]/5'
                     : 'border-[var(--border-stone)] bg-[#FAF8F4] hover:border-[#B4831D]'
@@ -204,6 +206,7 @@ export default function ParticipantPollPage() {
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2.5">
                     <span
+                      aria-hidden="true"
                       className={`h-5 w-5 shrink-0 flex items-center justify-center border ${
                         poll.allowMultiple ? 'rounded' : 'rounded-full'
                       } ${
@@ -222,13 +225,20 @@ export default function ParticipantPollPage() {
                   </span>
                 </div>
 
-                {/* Live animated WhatsApp-style vote bar */}
-                <div className="h-2 w-full rounded-full bg-[#E2DDD3] overflow-hidden">
+                {/* GPU-composited scaleX bar (no layout thrashing) */}
+                <div
+                  className="h-2 w-full rounded-full bg-[#E2DDD3] overflow-hidden"
+                  role="progressbar"
+                  aria-label={`${o.label} vote share`}
+                  aria-valuenow={Math.round(o.percentage)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
                   <div
-                    className={`h-full transition-all duration-500 ${
+                    className={`h-full w-full origin-left transition-transform duration-500 motion-reduce:transition-none ${
                       isPicked ? 'bg-[#1B4332]' : 'bg-[#B4831D]'
                     }`}
-                    style={{ width: `${o.percentage}%` }}
+                    style={{ transform: `scaleX(${Math.max(0, Math.min(1, o.percentage / 100))})` }}
                   />
                 </div>
 
@@ -254,20 +264,26 @@ export default function ParticipantPollPage() {
           </ClassicButton>
         )}
 
-        {error && <p className="text-xs text-[#9B2226] font-medium">{error}</p>}
+        {error && (
+          <p id="poll-error-msg" role="alert" className="text-xs text-[#9B2226] font-medium">
+            {error}
+          </p>
+        )}
 
-        {/* Percentage toggle button right inside the poll card */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t editorial-rule">
           <ClassicButton
             type="button"
             variant={showPercent ? 'brass' : 'secondary'}
             size="sm"
+            aria-pressed={showPercent}
             onClick={() => setShowPercent((v) => !v)}
           >
             {showPercent ? 'Hide Percentage (%)' : 'Show Percentage (%)'}
           </ClassicButton>
           {hasVoted && (
-            <span className="text-xs font-mono-tabular text-[#1B4332]">Vote recorded</span>
+            <span role="status" className="text-xs font-mono-tabular text-[#1B4332]">
+              Vote recorded
+            </span>
           )}
         </div>
 

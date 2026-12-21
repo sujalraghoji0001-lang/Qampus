@@ -159,7 +159,7 @@ export default function NewFormPage() {
     <main className="max-w-4xl mx-auto px-5 py-8 sm:px-10">
       <div className="mb-6 flex items-center justify-between border-b editorial-rule pb-4">
         <div>
-          <p className="font-mono-tabular text-xs uppercase tracking-wider text-[#B4831D]">
+          <p className="font-mono-tabular text-xs uppercase tracking-wider text-[var(--accent-brass-text)]">
             Form Filling
           </p>
           <h1 className="font-display text-3xl sm:text-4xl">Create a Form</h1>

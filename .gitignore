@@ -7,6 +7,10 @@ out
 .env.*.local
 storage/uploads
 apps/web/data/
+server-root/
 *.tsbuildinfo
 playwright-report
 test-results
+
+.vercel
+.env*

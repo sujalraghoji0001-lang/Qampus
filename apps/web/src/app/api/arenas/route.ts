@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAuthenticatedHostId } from '@/lib/host-auth';
+import { getAuthenticatedHost, getAuthenticatedHostId } from '@/lib/host-auth';
+import { appendHostAuditLog } from '@/lib/host-logs';
 import { createArena, listArenas } from '@/lib/platform-store';
 
 const CreateArenaSchema = z.object({
@@ -46,9 +47,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const hostId = await getAuthenticatedHostId();
-  if (!hostId) {
-    return NextResponse.json({ error: 'Host login required.' }, { status: 401 });
+  const host = await getAuthenticatedHost();
+  if (!host) {
+    return NextResponse.json({ error: 'Google host login required.' }, { status: 401 });
   }
   const body = await request.json().catch(() => null);
   const parsed = CreateArenaSchema.safeParse(body);
@@ -59,12 +60,21 @@ export async function POST(request: Request) {
     );
   }
   const arena = createArena({
-    hostId,
+    hostId: host.id,
     title: parsed.data.title,
     defaultTimeLimitSeconds: parsed.data.defaultTimeLimitSeconds,
     scheduledAt: parsed.data.scheduledAt || null,
     canvasTextShield: parsed.data.canvasTextShield,
     questions: parsed.data.questions,
+  });
+  appendHostAuditLog({
+    hostId: host.id,
+    hostEmail: host.email,
+    action: 'ARENA_CREATED',
+    resourceType: 'ARENA',
+    resourceCode: arena.code,
+    summary: `Created arena "${arena.title}" (${arena.code})`,
+    metadata: { questionCount: arena.questions.length },
   });
   return NextResponse.json({ ok: true, arena }, { status: 201 });
 }

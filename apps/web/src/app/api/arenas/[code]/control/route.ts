@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAuthenticatedHostId } from '@/lib/host-auth';
+import { getAuthenticatedHost } from '@/lib/host-auth';
+import { appendHostAuditLog } from '@/lib/host-logs';
 import { buildArenaPublicSnapshot, controlArena } from '@/lib/platform-store';
 
 const ControlSchema = z.object({
@@ -22,8 +23,8 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ code: string }> }
 ) {
-  const hostId = await getAuthenticatedHostId();
-  if (!hostId) return NextResponse.json({ error: 'Host login required.' }, { status: 401 });
+  const host = await getAuthenticatedHost();
+  if (!host) return NextResponse.json({ error: 'Google host login required.' }, { status: 401 });
 
   const { code } = await context.params;
   const body = await request.json().catch(() => null);
@@ -38,6 +39,16 @@ export async function POST(
     canvasTextShield: parsed.data.canvasTextShield,
   });
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: 404 });
+
+  appendHostAuditLog({
+    hostId: host.id,
+    hostEmail: host.email,
+    action: 'ARENA_CONTROL',
+    resourceType: 'ARENA',
+    resourceCode: res.arena.code,
+    summary: `Host executed ${parsed.data.action} on arena ${res.arena.code}`,
+    metadata: { action: parsed.data.action, phase: res.arena.phase },
+  });
 
   return NextResponse.json({ ok: true, arena: buildArenaPublicSnapshot(res.arena, true) });
 }
