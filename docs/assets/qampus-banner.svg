@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Qampus — Live Arcade Quizzes, Smart Forms and Verified Voting">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111622"/>
+      <stop offset="55%" stop-color="#141C2B"/>
+      <stop offset="100%" stop-color="#182A24"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B4831D"/>
+      <stop offset="50%" stop-color="#E9D8A6"/>
+      <stop offset="100%" stop-color="#B4831D"/>
+    </linearGradient>
+    <linearGradient id="shimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#E9D8A6" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#E9D8A6" fill-opacity="0.09"/>
+    </pattern>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1200" height="320" rx="18"/>
+    </clipPath>
+    <style>
+      .title { font-family: Georgia, "Times New Roman", serif; font-size: 74px; font-weight: 700; fill: #FAF8F4; letter-spacing: -1.5px; }
+      .eyebrow { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; letter-spacing: 3px; fill: #E9D8A6; }
+      .subtitle { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 21px; fill: #CBD5E1; }
+      .pill-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; fill: #FAF8F4; letter-spacing: 0.3px; }
+      .draw-rule { stroke-dasharray: 520; stroke-dashoffset: 520; animation: draw 2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .ring-draw { stroke-dasharray: 377; stroke-dashoffset: 377; animation: ringDraw 2.2s ease-in-out infinite alternate; }
+      .needle { transform-origin: 155px 160px; animation: sweep 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+      .orbit { transform-origin: 155px 160px; animation: spin 18s linear infinite; }
+      .pulse { animation: pulse 2.2s ease-in-out infinite; }
+      .pulse-delay { animation: pulse 2.2s ease-in-out 0.7s infinite; }
+      .pulse-delay2 { animation: pulse 2.2s ease-in-out 1.4s infinite; }
+      .sheen { animation: sheenMove 6s ease-in-out infinite; }
+      .fade-1 { opacity: 0; animation: fadeUp 0.8s ease-out 0.1s forwards; }
+      .fade-2 { opacity: 0; animation: fadeUp 0.8s ease-out 0.35s forwards; }
+      .fade-3 { opacity: 0; animation: fadeUp 0.8s ease-out 0.6s forwards; }
+      @keyframes draw { to { stroke-dashoffset: 0; } }
+      @keyframes ringDraw { 0% { stroke-dashoffset: 310; } 100% { stroke-dashoffset: 25; } }
+      @keyframes sweep {
+        0% { transform: rotate(-35deg); }
+        45% { transform: rotate(195deg); }
+        70% { transform: rotate(165deg); }
+        100% { transform: rotate(325deg); }
+      }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+      @keyframes sheenMove {
+        0% { transform: translateX(-420px); }
+        55% { transform: translateX(1320px); }
+        100% { transform: translateX(1320px); }
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .draw-rule, .ring-draw, .needle, .orbit, .pulse, .pulse-delay, .pulse-delay2, .sheen, .fade-1, .fade-2, .fade-3 {
+          animation: none !important;
+          opacity: 1 !important;
+          stroke-dashoffset: 0 !important;
+        }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Heritage background -->
+    <rect width="1200" height="320" fill="url(#bg)"/>
+    <rect width="1200" height="320" fill="url(#dots)"/>
+
+    <!-- Subtle ambient glows -->
+    <circle cx="155" cy="160" r="170" fill="#B4831D" fill-opacity="0.10"/>
+    <circle cx="1060" cy="70" r="180" fill="#1B4332" fill-opacity="0.28"/>
+    <circle cx="1020" cy="285" r="140" fill="#9B2226" fill-opacity="0.15"/>
+
+    <!-- Diagonal brass sheen -->
+    <rect class="sheen" x="0" y="-40" width="260" height="400" transform="skewX(-20)" fill="url(#shimmer)"/>
+
+    <!-- Outer brass ledger frame -->
+    <rect x="14" y="14" width="1172" height="292" rx="12" fill="none" stroke="url(#brass)" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M14 44 L14 26 Q14 14 26 14 L44 14" fill="none" stroke="#E9D8A6" stroke-width="2.2"/>
+    <path d="M1156 14 L1174 14 Q1186 14 1186 26 L1186 44" fill="none" stroke="#E9D8A6" stroke-width="2.2"/>
+    <path d="M14 276 L14 294 Q14 306 26 306 L44 306" fill="none" stroke="#E9D8A6" stroke-width="2.2"/>
+    <path d="M1156 306 L1174 306 Q1186 306 1186 294 L1186 276" fill="none" stroke="#E9D8A6" stroke-width="2.2"/>
+
+    <!-- Antique brass chronometer emblem -->
+    <g>
+      <circle cx="155" cy="160" r="76" fill="#0F141F" fill-opacity="0.72" stroke="#D8D1C5" stroke-opacity="0.2" stroke-width="1.5"/>
+      <circle cx="155" cy="160" r="60" fill="none" stroke="url(#brass)" stroke-width="3" stroke-linecap="round" class="ring-draw"/>
+      <g class="orbit">
+        <circle cx="155" cy="160" r="70" fill="none" stroke="#E9D8A6" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="3 9"/>
+        <circle cx="155" cy="90" r="3.5" fill="#E9D8A6"/>
+      </g>
+      <!-- Compass ticks -->
+      <line x1="155" y1="108" x2="155" y2="118" stroke="#E9D8A6" stroke-width="2"/>
+      <line x1="155" y1="202" x2="155" y2="212" stroke="#E9D8A6" stroke-width="2"/>
+      <line x1="103" y1="160" x2="113" y2="160" stroke="#E9D8A6" stroke-width="2"/>
+      <line x1="197" y1="160" x2="207" y2="160" stroke="#E9D8A6" stroke-width="2"/>
+      <!-- Sweeping needle -->
+      <g class="needle">
+        <polygon points="155,114 162,160 155,174 148,160" fill="#2D6A4F"/>
+        <polygon points="155,114 162,160 155,160" fill="#74C69D" fill-opacity="0.65"/>
+        <circle cx="155" cy="160" r="6.5" fill="#B4831D" stroke="#FAF8F4" stroke-width="2"/>
+      </g>
+      <!-- Crown cap -->
+      <rect x="147" y="75" width="16" height="6" rx="2" fill="#B4831D"/>
+    </g>
+
+    <!-- Title & copy -->
+    <g transform="translate(278, 0)">
+      <text x="0" y="96" class="eyebrow fade-1">CLASSIC EDITORIAL SALON · INTERACTIVE PLATFORM</text>
+      <text x="0" y="172" class="title fade-1">Qampus</text>
+      <line x1="0" y1="190" x2="520" y2="190" stroke="url(#brass)" stroke-width="2.5" stroke-linecap="round" class="draw-rule"/>
+      <text x="0" y="226" class="subtitle fade-2">Live Arcade Quizzes · 12-Type Smart Forms · Verified Voting</text>
+
+      <!-- Animated status pills -->
+      <g class="fade-3" transform="translate(0, 250)">
+        <rect x="0" y="0" width="212" height="32" rx="16" fill="#1B4332" stroke="#74C69D" stroke-opacity="0.45"/>
+        <circle cx="18" cy="16" r="4.5" fill="#74C69D" class="pulse"/>
+        <text x="31" y="20.5" class="pill-text">Fair-Only Leaderboard</text>
+
+        <rect x="226" y="0" width="184" height="32" rx="16" fill="#243046" stroke="#E9D8A6" stroke-opacity="0.45"/>
+        <circle cx="244" cy="16" r="4.5" fill="#E9D8A6" class="pulse-delay"/>
+        <text x="257" y="20.5" class="pill-text">Google Host Auth</text>
+
+        <rect x="424" y="0" width="180" height="32" rx="16" fill="#3B1A1E" stroke="#F87171" stroke-opacity="0.45"/>
+        <circle cx="442" cy="16" r="4.5" fill="#FCA5A5" class="pulse-delay2"/>
+        <text x="455" y="20.5" class="pill-text">Double-Envelope</text>
+      </g>
+    </g>
+
+    <!-- Right-side mini animated live leaderboard card -->
+    <g transform="translate(925, 68)">
+      <rect width="220" height="184" rx="12" fill="#0F141F" fill-opacity="0.72" stroke="#E9D8A6" stroke-opacity="0.28"/>
+      <text x="16" y="26" font-family="ui-monospace, Menlo, monospace" font-size="10.5" letter-spacing="1.5" fill="#E9D8A6">LIVE STANDINGS</text>
+      <circle cx="196" cy="22" r="4" fill="#74C69D" class="pulse"/>
+
+      <!-- Bar 1 -->
+      <text x="16" y="58" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#E9D8A6">#1</text>
+      <rect x="40" y="48" width="142" height="12" rx="6" fill="#1E293B"/>
+      <rect x="40" y="48" width="132" height="12" rx="6" fill="#2D6A4F">
+        <animate attributeName="width" values="108;138;124;138" dur="4s" repeatCount="indefinite"/>
+      </rect>
+      <text x="186" y="58" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#CBD5E1">✓</text>
+
+      <!-- Bar 2 -->
+      <text x="16" y="92" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#CBD5E1">#2</text>
+      <rect x="40" y="82" width="142" height="12" rx="6" fill="#1E293B"/>
+      <rect x="40" y="82" width="102" height="12" rx="6" fill="#B4831D">
+        <animate attributeName="width" values="92;114;98;114" dur="4.6s" repeatCount="indefinite"/>
+      </rect>
+      <text x="186" y="92" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#CBD5E1">✓</text>
+
+      <!-- Bar 3 -->
+      <text x="16" y="126" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#94A3B8">#3</text>
+      <rect x="40" y="116" width="142" height="12" rx="6" fill="#1E293B"/>
+      <rect x="40" y="116" width="76" height="12" rx="6" fill="#64748B">
+        <animate attributeName="width" values="64;88;72;88" dur="5.2s" repeatCount="indefinite"/>
+      </rect>
+      <text x="186" y="126" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#CBD5E1">✓</text>
+
+      <line x1="16" y1="148" x2="204" y2="148" stroke="#E9D8A6" stroke-opacity="0.18"/>
+      <text x="16" y="168" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#74C69D">● Fair answers verified</text>
+    </g>
+  </g>
+</svg>
